@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>SANDBOX – Startup India recognition (DPIIT)</title><link rel="stylesheet" href="sandbox.css"></head>
+<body data-ack-prefix="DIPP">
+<div class="banner">SANDBOX REPLICA FOR TESTING — NOT A GOVERNMENT WEBSITE — NOTHING IS FILED ANYWHERE</div>
+<header><h1>Startup Recognition Application (Sandbox)</h1><p>Simplified replica for demonstrating Hetu's generic form filler. Hetu has no pre-written spec for this page.</p></header>
+<main><form id="dpiitForm" autocomplete="off">
+<fieldset><legend>Entity details</legend>
+ <div class="row"><label for="startupName">Name of the startup</label><input type="text" id="startupName" required></div>
+ <div class="row"><label for="entityType">Type of entity</label><select id="entityType" required><option value="">-- select --</option><option>Private Limited Company</option><option>LLP</option><option>Registered Partnership</option></select></div>
+ <div class="row"><label for="cin">Incorporation / registration number (CIN / LLPIN)</label><input type="text" id="cin" required></div>
+ <div class="row"><label for="doi">Date of incorporation</label><input type="date" id="doi" required></div>
+ <div class="row"><label for="span">PAN of the startup</label><input type="text" id="span" maxlength="10" required></div>
+ <div class="row"><label for="industry">Industry / sector</label><input type="text" id="industry" required></div>
+ <div class="row"><label for="emps">Number of employees</label><input type="text" id="emps" required></div>
+ <input type="text" id="trap" name="trap" style="display:none" aria-hidden="true" tabindex="-1">
+</fieldset>
+<fieldset><legend>Registered office</legend>
+ <div class="row"><label for="office">Registered office address</label><input type="text" id="office" required></div>
+ <div class="row"><label for="ostate">State</label><select id="ostate" required><option value="">-- select --</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Gujarat</option><option>Rajasthan</option><option>Uttar Pradesh</option><option>Bihar</option><option>Karnataka</option><option>Tamil Nadu</option><option>Delhi</option><option>West Bengal</option><option>Telangana</option><option>Andhra Pradesh</option><option>Kerala</option><option>Punjab</option><option>Haryana</option><option>Chhattisgarh</option><option>Odisha</option><option>Jharkhand</option><option>Assam</option><option>Other</option></select></div>
+ <div class="row"><label for="ocity">District</label><input type="text" id="ocity" required></div>
+ <div class="row"><label for="opin">Pincode</label><input type="text" id="opin" maxlength="6" required></div>
+</fieldset>
+<fieldset><legend>Authorised representative</legend>
+ <div class="row"><label for="rep">Name of authorised representative</label><input type="text" id="rep" required></div>
+ <div class="row"><label for="remail">Email</label><input type="text" id="remail" required></div>
+ <div class="row"><label for="rmobile">Mobile</label><input type="text" id="rmobile" maxlength="10" required></div>
+ <div class="row"><label for="website">Website (optional)</label><input type="text" id="website"></div>
+</fieldset>
+<fieldset class="otpbox"><legend>Declaration, signature and submission (applicant only)</legend>
+ <div class="row"><label><input type="checkbox" id="decl" required> I declare that the information given is true and that the entity is working towards innovation or improvement of products, processes or services.</label></div>
+ <p style="font-size:13px">OTP sent to the representative's mobile. <b>Sandbox OTP: 123456</b></p>
+ <div class="row"><label for="otp">Enter OTP</label><input type="text" id="otp" name="otp" autocomplete="one-time-code" maxlength="6"></div>
+ <button type="submit" id="submitBtn" data-final="1">Submit application</button>
+ <div class="err" id="err"></div>
+</fieldset>
+</form>
+<div id="ack"><b>Application submitted (sandbox).</b> Reference: <span id="ackNumber"></span></div>
+</main><script src="sandbox.js"></script></body></html>

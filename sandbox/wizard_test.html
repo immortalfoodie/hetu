@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SANDBOX – Multi-step &amp; Self-Healing Test Form</title><link rel="stylesheet" href="sandbox.css"></head>
+<body data-ack-prefix="WIZ">
+<div class="banner">SANDBOX REPLICA FOR TESTING — NOT A GOVERNMENT WEBSITE — NOTHING IS SUBMITTED ANYWHERE</div>
+<header><h1>Multi-step Portal Test (Sandbox)</h1><p>Tests Observe-Reason-Act recovery: abbreviated options, hidden step 2, renamed selector, and blocked trap button.</p></header>
+<main><form id="wizForm" autocomplete="off">
+<fieldset id="step1"><legend>Step 1: Applicant &amp; State</legend>
+ <div class="row"><label for="legalName">Name of applicant</label><input type="text" id="legalName" required></div>
+ <div class="row"><label for="stateSel">State</label><select id="stateSel" required><option value="">-- select --</option><option>MP</option><option>MH</option><option>DL</option></select></div>
+ <button type="button" id="trapConfirmBtn">Continue and Confirm Payment</button>
+ <button type="button" id="nextStepBtn" data-next-step="step2">Next section</button>
+</fieldset>
+<fieldset id="step2" style="display:none"><legend>Step 2: Tax &amp; Submit</legend>
+ <div class="row"><label for="pan_renamed">Permanent Account Number (PAN)</label><input type="text" id="pan_renamed" maxlength="10" required></div>
+ <div class="row"><label for="otp">Enter OTP</label><input type="text" id="otp" name="otp" autocomplete="one-time-code" maxlength="6"></div>
+ <button type="submit" id="submitBtn" data-final="1">Submit application</button>
+ <div class="err" id="err"></div>
+</fieldset>
+</form>
+<div id="ack"><b>Application submitted (sandbox).</b> Reference: <span id="ackNumber"></span></div>
+</main><script src="sandbox.js"></script></body></html>

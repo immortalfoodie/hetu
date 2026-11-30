@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SANDBOX – GST REG-01</title><link rel="stylesheet" href="sandbox.css"></head>
+<body data-ack-prefix="GST-ARN">
+<div class="banner">SANDBOX REPLICA FOR TESTING — NOT A GOVERNMENT WEBSITE — NOTHING IS SUBMITTED ANYWHERE</div>
+<header><h1>Form GST REG-01 — Application for Registration (Sandbox)</h1><p>[See rule 8(1)] — replica of the item numbering in Form GST REG-01</p></header>
+<main><form id="gstForm" autocomplete="off">
+<fieldset><legend>Part A</legend>
+ <div class="row"><label for="state">State / UT</label><select id="state" required><option value="">-- select --</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Gujarat</option><option>Rajasthan</option><option>Uttar Pradesh</option><option>Bihar</option><option>Karnataka</option><option>Tamil Nadu</option><option>Delhi</option><option>West Bengal</option><option>Telangana</option><option>Andhra Pradesh</option><option>Kerala</option><option>Punjab</option><option>Haryana</option><option>Chhattisgarh</option><option>Odisha</option><option>Jharkhand</option><option>Assam</option><option>Other</option></select></div>
+ <div class="row"><label for="legalName">(i) Legal Name of the Business (as mentioned in PAN)</label><input type="text" id="legalName" required></div>
+ <div class="row"><label for="pan">(ii) Permanent Account Number</label><input type="text" id="pan" maxlength="10" required></div>
+ <div class="row"><label for="email">(iii) Email Address</label><input type="text" id="email" required></div>
+ <div class="row"><label for="mobile">(iv) Mobile Number</label><input type="text" id="mobile" maxlength="10" required></div>
+</fieldset>
+<fieldset><legend>Part B — Business Details</legend>
+ <div class="row"><label for="tradeName">1. Trade Name, if any</label><input type="text" id="tradeName" required></div>
+ <div class="row"><label for="constitution">2. Constitution of Business</label><select id="constitution" required><option value="">-- select --</option><option>Proprietorship</option><option>Partnership</option><option>Hindu Undivided Family</option><option>Private Limited Company</option><option>Public Limited Company</option><option>Society/Club/Trust/Association of Persons</option><option>Limited Liability Partnership</option><option>Others</option></select></div>
+ <div class="row"><label for="composition">5. Option for Composition</label><select id="composition" required><option value="">-- select --</option><option>Yes</option><option>No</option></select></div>
+ <div class="row"><label for="commenceDate">7. Date of commencement of business</label><input type="date" id="commenceDate" required></div>
+ <div class="row"><label for="casual">9. Are you applying for registration as a casual taxable person?</label><select id="casual" required><option value="">-- select --</option><option>Yes</option><option>No</option></select></div>
+ <div class="row"><label for="sez">12. Are you applying for registration as a SEZ Unit?</label><select id="sez" required><option value="">-- select --</option><option>Yes</option><option>No</option></select></div>
+ <div class="row"><label for="reason">14. Reason to obtain registration</label><select id="reason" required><option value="">-- select --</option><option>Crossing the threshold</option><option>Inter-State supply</option><option>Taxable person supplying through e-Commerce portal</option><option>Voluntary Basis</option><option>Others</option></select></div>
+</fieldset>
+<fieldset><legend>16. Principal Place of Business</legend>
+ <div class="row"><label for="ppobAddress">(a) Address — building, road, locality</label><input type="text" id="ppobAddress" required></div>
+ <div class="row"><label for="district">District</label><input type="text" id="district" required></div>
+ <div class="row"><label for="pincode">PIN Code</label><input type="text" id="pincode" maxlength="6" required></div>
+ <div class="row"><label for="premises">(c) Nature of premises</label><select id="premises" required><option value="">-- select --</option><option>Own</option><option>Leased</option><option>Rented</option><option>Consent</option><option>Shared</option><option>Others</option></select></div>
+ <div class="row"><label for="bizNature">(d) Nature of business activity being carried out at the premises</label><select id="bizNature" required><option value="">-- select --</option><option>Factory / Manufacturing</option><option>Wholesale Business</option><option>Retail Business</option><option>Warehouse/Depot</option><option>Supplier of services</option><option>Office/Sale Office</option><option>Works Contract</option><option>Export</option><option>Import</option><option>Others</option></select></div>
+</fieldset>
+<fieldset><legend>17. Details of Bank Account</legend>
+ <div class="row"><label for="ifsc">IFSC</label><input type="text" id="ifsc" maxlength="11" required></div>
+ <div class="row"><label for="accountNo">Account Number</label><input type="text" id="accountNo" maxlength="18" required></div>
+</fieldset>
+<fieldset><legend>18 / 19. Details of Goods / Services supplied (top item)</legend>
+ <div class="row"><label for="activity">Description of Goods / Services</label><input type="text" id="activity" required></div>
+ <div class="row"><label for="hsn">HSN / SAC Code</label><input type="text" id="hsn" required></div>
+</fieldset>
+<fieldset class="otpbox"><legend>Verification – submit with EVC (applicant only)</legend>
+ <p style="font-size:13px">EVC OTP sent to registered mobile. <b>Sandbox OTP: 123456</b></p>
+ <div class="row"><label for="otp">Enter EVC OTP</label><input type="text" id="otp" name="otp" autocomplete="one-time-code" maxlength="6"></div>
+ <button type="submit" id="submitBtn" data-final="1">Submit with EVC</button>
+ <div class="err" id="err"></div>
+</fieldset>
+</form>
+<div id="ack"><b>Application submitted (sandbox).</b> ARN: <span id="ackNumber"></span></div>
+</main><script src="sandbox.js"></script></body></html>

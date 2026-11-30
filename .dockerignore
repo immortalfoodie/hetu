@@ -1,0 +1,10 @@
+.env
+**/.env
+**/.env.*
+**/*.key
+**/*.pem
+.git
+.venv
+**/__pycache__
+**/.pytest_cache
+data

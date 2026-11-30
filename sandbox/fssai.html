@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SANDBOX – FSSAI Registration</title><link rel="stylesheet" href="sandbox.css"></head>
+<body data-ack-prefix="FSSAI-REF">
+<div class="banner">SANDBOX REPLICA FOR TESTING — NOT A GOVERNMENT WEBSITE — NOTHING IS SUBMITTED ANYWHERE</div>
+<header><h1>FoSCoS — Application for Registration, Form A (Sandbox)</h1><p>Food Safety and Standards (Licensing &amp; Registration of Food Businesses) Regulations — replica of the FoSCoS item order</p></header>
+<main><form id="fssaiForm" autocomplete="off">
+<fieldset><legend>Eligibility</legend>
+ <div class="row"><label for="licType">Registration / licence applicable (by kind of business and turnover)</label><select id="licType" required><option value="">-- select --</option><option>Registration (Form A)</option><option>State Licence (Form B)</option><option>Central Licence (Form B)</option></select></div>
+</fieldset>
+<fieldset><legend>Applicant details</legend>
+ <div class="row"><label for="applicantName">1. Name of applicant / company</label><input type="text" id="applicantName" required></div>
+ <div class="row"><label for="designation">2. Designation</label><select id="designation" required><option value="">-- select --</option><option>Proprietor</option><option>Partner</option><option>Director</option><option>Others</option></select></div>
+ <div class="row"><label for="mobile">3. Mobile</label><input type="text" id="mobile" maxlength="10" required></div>
+ <div class="row"><label for="email">Email</label><input type="text" id="email" required></div>
+</fieldset>
+<fieldset><legend>Food business details</legend>
+ <div class="row"><label for="businessName">4. Name of the food business</label><input type="text" id="businessName" required></div>
+ <div class="row"><label for="premises">5. Address of premises where the food business is carried out</label><input type="text" id="premises" required></div>
+ <div class="row"><label for="district">District</label><input type="text" id="district" required></div>
+ <div class="row"><label for="state">State</label><select id="state" required><option value="">-- select --</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Gujarat</option><option>Rajasthan</option><option>Uttar Pradesh</option><option>Bihar</option><option>Karnataka</option><option>Tamil Nadu</option><option>Delhi</option><option>West Bengal</option><option>Telangana</option><option>Andhra Pradesh</option><option>Kerala</option><option>Punjab</option><option>Haryana</option><option>Chhattisgarh</option><option>Odisha</option><option>Jharkhand</option><option>Assam</option><option>Other</option></select></div>
+ <div class="row"><label for="pincode">Pincode</label><input type="text" id="pincode" maxlength="6" required></div>
+ <div class="row"><label for="kind">6. Kind of business</label><input type="text" id="kind" required></div>
+ <div class="row"><label for="foodCategory">7. Food category</label><input type="text" id="foodCategory" required></div>
+ <div class="row"><label for="products">Food products to be handled</label><input type="text" id="products" required></div>
+ <div class="row"><label for="commenceDate">8. Date of commencement of business</label><input type="date" id="commenceDate" required></div>
+ <div class="row"><label for="turnover">9. Expected annual turnover (₹)</label><input type="text" id="turnover" required></div>
+ <div class="row"><label for="years">10. Registration required for (years)</label><select id="years" required><option value="">-- select --</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+</fieldset>
+<fieldset class="otpbox"><legend>Declaration &amp; submission (applicant only)</legend>
+ <p style="font-size:13px">Fee: ₹100 per year for registration. OTP sent to applicant mobile. <b>Sandbox OTP: 123456</b></p>
+ <div class="row"><label for="otp">Enter OTP</label><input type="text" id="otp" name="otp" autocomplete="one-time-code" maxlength="6"></div>
+ <button type="submit" id="submitBtn" data-final="1">Submit Application</button>
+ <div class="err" id="err"></div>
+</fieldset>
+</form>
+<div id="ack"><b>Application submitted (sandbox).</b> Reference: <span id="ackNumber"></span></div>
+</main><script src="sandbox.js"></script></body></html>

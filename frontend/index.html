@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c100b">
+<title>Hetu · Start your business with a helper who explains every step</title>
+<meta name="description" content="Hetu checks how ready you are to start a business, gives you a clear plan, and fills Udyam, GST and FSSAI forms for you. You enter the OTP and press submit. Free, in Hindi, Marathi and English.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hetu · Start your business with a helper who explains every step">
+<meta property="og:description" content="A readiness check, a clear plan, and government forms filled for you. Your documents stay on your phone.">
+<meta property="og:image" content="/icons/icon.svg">
+<meta name="twitter:card" content="summary">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/icon.svg">
+<link rel="preload" href="/fonts/poppins-latin-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/poppins-devanagari-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="topbar" id="topbar">
+  <button class="brand" id="homeBtn" aria-label="Hetu home"><span class="mark" aria-hidden="true">हे</span><span id="brandName">Hetu</span></button>
+  <nav class="navlinks" id="navlinks" aria-label="Main"></nav>
+  <select id="langSel" class="langbtn" aria-label="Language / भाषा"><option value="en">English</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select>
+  <button id="menuBtn" class="menubtn" aria-label="Menu" aria-expanded="false" aria-controls="mobilemenu"><span></span><span></span></button>
+</header>
+<div id="mobilemenu" class="mobilemenu" aria-hidden="true"></div>
+<main id="app" tabindex="-1" aria-live="polite"></main>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="sheet"><button class="close" id="modalClose" aria-label="Close"></button><div id="modalBody"></div></div></div>
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="/icons.js"></script>
+<script src="/ocr.js"></script>
+<script src="/voice.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

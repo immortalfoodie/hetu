@@ -1,0 +1,23 @@
+# Caddy reverse proxy for hetu-ai.me — automatic HTTPS (Let's Encrypt), HTTP→HTTPS redirect included.
+hetu-ai.me {
+	encode zstd gzip
+	# Hetu sets its own security headers (CSP, HSTS, frame-ancestors, etc.)
+	reverse_proxy 127.0.0.1:8000 {
+		header_up X-Forwarded-Proto {scheme}
+	}
+	# Serve security.txt for vulnerability reports
+	handle /.well-known/security.txt {
+		root * /etc/caddy
+		file_server
+	}
+	# Access log: paths only (no personal data travels in URLs; bodies are never logged)
+	log {
+		output file /var/log/caddy/hetu-access.log
+		format json
+	}
+}
+
+# Send www to the main domain
+www.hetu-ai.me {
+	redir https://hetu-ai.me{uri} permanent
+}

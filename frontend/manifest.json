@@ -1,0 +1,14 @@
+{
+  "name": "Hetu — business start helper",
+  "short_name": "Hetu",
+  "description": "Plan, prepare and register your business with an explainable, privacy-first AI helper.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6eee2",
+  "theme_color": "#1c100b",
+  "lang": "en",
+  "icons": [
+    {"src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

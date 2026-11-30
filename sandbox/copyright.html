@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SANDBOX – Copyright Registration (Form XIV)</title><link rel="stylesheet" href="sandbox.css"></head>
+<body data-ack-prefix="CR-DIARY">
+<div class="banner">SANDBOX REPLICA FOR TESTING — NOT A GOVERNMENT WEBSITE — NOTHING IS FILED ANYWHERE</div>
+<header><h1>Copyright Registration – Form XIV (Sandbox)</h1><p>Simplified replica of the Copyright Office e-filing form for demonstration</p></header>
+<main><form id="crForm" autocomplete="off">
+<fieldset><legend>1. Applicant</legend>
+ <div class="row"><label for="applicantName">2. Name of the applicant</label><input type="text" id="applicantName" required></div>
+ <div class="row"><label for="applicantAddress">2. Address of the applicant</label><input type="text" id="applicantAddress" required></div>
+ <div class="row"><label for="district">District</label><input type="text" id="district" required></div>
+ <div class="row"><label for="state">State</label><select id="state" required><option value="">-- select --</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Gujarat</option><option>Rajasthan</option><option>Uttar Pradesh</option><option>Bihar</option><option>Karnataka</option><option>Tamil Nadu</option><option>Delhi</option><option>West Bengal</option><option>Telangana</option><option>Andhra Pradesh</option><option>Kerala</option><option>Punjab</option><option>Haryana</option><option>Chhattisgarh</option><option>Odisha</option><option>Jharkhand</option><option>Assam</option><option>Other</option></select></div>
+ <div class="row"><label for="pincode">Pincode</label><input type="text" id="pincode" maxlength="6" required></div>
+ <div class="row"><label for="nationality">2. Nationality of the applicant</label><select id="nationality" required><option value="">-- select --</option><option>Indian</option><option>Other</option></select></div>
+ <div class="row"><label for="mobile">Mobile</label><input type="text" id="mobile" maxlength="10" required></div>
+ <div class="row"><label for="email">Email</label><input type="text" id="email" required></div>
+ <div class="row"><label for="interest">3. Nature of the applicant's interest in the copyright of the work</label><select id="interest" required><option value="">-- select --</option><option>Author</option><option>Owner of the copyright</option><option>Legal heir of the author</option></select></div>
+</fieldset>
+<fieldset><legend>2. Statement of particulars — the work</legend>
+ <div class="row"><label for="workClass">4. Class and description of the work</label><select id="workClass" required><option value="">-- select --</option><option>Literary/Dramatic</option><option>Musical</option><option>Artistic</option><option>Computer Software</option><option>Cinematograph Film</option><option>Sound Recording</option></select></div>
+ <div class="row"><label for="workTitle">5. Title of the work</label><input type="text" id="workTitle" required></div>
+ <div class="row"><label for="workLanguage">6. Language of the work</label><input type="text" id="workLanguage" required></div>
+ <div class="row"><label for="authorName">7. Name of the author</label><input type="text" id="authorName" required></div>
+ <div class="row"><label>8. Whether the work is published or unpublished</label><div class="radios"><label><input type="radio" name="published" value="Unpublished" required> Unpublished</label><label><input type="radio" name="published" value="Published"> Published</label></div></div>
+ <div class="row"><label for="pubYear">9(a). Year of first publication (or creation, if unpublished)</label><input type="text" id="pubYear" maxlength="4" required></div>
+ <div class="row"><label for="workFile">Copy of the work</label><span style="font-size:13px">In the real portal the applicant uploads the work here. Hetu never uploads your work.</span></div>
+</fieldset>
+<fieldset class="otpbox"><legend>3. Signature, fee and submission (applicant only)</legend>
+ <p style="font-size:13px">The application must be signed by the applicant. OTP sent to the applicant's mobile. <b>Sandbox OTP: 123456</b></p>
+ <div class="row"><label for="otp">Enter OTP to sign</label><input type="text" id="otp" name="otp" autocomplete="one-time-code" maxlength="6"></div>
+ <button type="submit" id="submitBtn" data-final="1">Sign, pay fee and submit</button>
+ <div class="err" id="err"></div>
+</fieldset>
+</form>
+<div id="ack"><b>Application submitted (sandbox).</b> Diary number: <span id="ackNumber"></span></div>
+</main><script src="sandbox.js"></script></body></html>

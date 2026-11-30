@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SANDBOX – Udyam Registration</title><link rel="stylesheet" href="sandbox.css"></head>
+<body data-ack-prefix="UDYAM-MP">
+<div class="banner">SANDBOX REPLICA FOR TESTING — NOT A GOVERNMENT WEBSITE — NOTHING IS SUBMITTED ANYWHERE</div>
+<header><h1>Udyam Registration Form — For New Enterprise (Sandbox)</h1><p>Ministry of Micro, Small &amp; Medium Enterprises — replica of the item order on udyamregistration.gov.in</p></header>
+<main><form id="udyamForm" autocomplete="off">
+<fieldset><legend>Aadhaar Verification With OTP</legend>
+ <div class="row"><label for="aadhaarNo">1. Aadhaar Number / आधार संख्या</label><input type="text" id="aadhaarNo" name="aadhaarNo" maxlength="14" required></div>
+ <div class="row"><label for="nameAsPerAadhaar">2. Name of Entrepreneur / उद्यमी का नाम</label><input type="text" id="nameAsPerAadhaar" required></div>
+</fieldset>
+<fieldset><legend>PAN Verification</legend>
+ <div class="row"><label for="orgType">3. Type of Organisation / संगठन के प्रकार</label><select id="orgType" required><option value="">Type of Organisation</option><option>Proprietary</option><option>Hindu Undivided Family</option><option>Partnership Firm</option><option>Co-Operative</option><option>Private Limited Company</option><option>Public Limited Company</option><option>Self Help Group</option><option>Limited Liability Partnership</option><option>Society</option><option>Trust</option><option>Others</option></select></div>
+ <div class="row"><label for="panNo">4. PAN / पैन</label><input type="text" id="panNo" maxlength="10" required></div>
+ <div class="row"><label for="itrFiled">4.1 Have you filed the ITR for Previous Year (PY)?</label><select id="itrFiled" required><option value="">-- select --</option><option>Yes</option><option>No</option></select></div>
+ <div class="row"><label for="hasGstin">4.2 Do you have GSTIN?</label><select id="hasGstin" required><option value="">-- select --</option><option>Yes</option><option>No</option><option>Exempted</option></select></div>
+</fieldset>
+<fieldset><legend>Entrepreneur details</legend>
+ <div class="row"><label for="mobile">5. Mobile No / मोबाइल नंबर</label><input type="text" id="mobile" maxlength="10" required></div>
+ <div class="row"><label for="email">6. Email / ई-मेल</label><input type="text" id="email" required></div>
+ <div class="row"><label for="socialCategory">7. Social Category / सामाजिक वर्ग</label><select id="socialCategory" required><option value="">-- select --</option><option>General</option><option>SC</option><option>ST</option><option>OBC</option></select></div>
+ <div class="row"><label>8. Gender / लिंग</label><div class="radios"><label><input type="radio" name="gender" value="Male" required> Male</label><label><input type="radio" name="gender" value="Female"> Female</label><label><input type="radio" name="gender" value="Transgender"> Others</label></div></div>
+ <div class="row"><label for="divyang">9. Specially Abled (DIVYANG) / दिव्यांग</label><select id="divyang"><option value="">-- answer on the portal --</option><option>Yes</option><option>No</option></select></div>
+</fieldset>
+<fieldset><legend>Enterprise details</legend>
+ <div class="row"><label for="enterpriseName">10. Name of Enterprise / उद्यम का नाम</label><input type="text" id="enterpriseName" required></div>
+ <div class="row"><label for="plantSame">11. Location of Plant(s)/Unit(s) — same as official address?</label><select id="plantSame" required><option value="">-- select --</option><option>Yes</option><option>No</option></select></div>
+ <div class="row"><label for="address">12. Official address of Enterprise / उद्यम का पता</label><input type="text" id="address" required></div>
+ <div class="row"><label for="district">District / ज़िला</label><input type="text" id="district" required></div>
+ <div class="row"><label for="state">State / राज्य</label><select id="state" required><option value="">-- select --</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Gujarat</option><option>Rajasthan</option><option>Uttar Pradesh</option><option>Bihar</option><option>Karnataka</option><option>Tamil Nadu</option><option>Delhi</option><option>West Bengal</option><option>Telangana</option><option>Andhra Pradesh</option><option>Kerala</option><option>Punjab</option><option>Haryana</option><option>Chhattisgarh</option><option>Odisha</option><option>Jharkhand</option><option>Assam</option><option>Other</option></select></div>
+ <div class="row"><label for="pincode">Pin / पिन</label><input type="text" id="pincode" maxlength="6" required></div>
+ <div class="row"><label for="commenceDate">13. Date of Incorporation / Registration / Commencement</label><input type="date" id="commenceDate" required></div>
+ <div class="row"><label for="prevReg">14. Previous Registration details (if any)</label><select id="prevReg" required><option value="">-- select --</option><option>Not having</option><option>EM-II</option><option>Previous UAM</option></select></div>
+</fieldset>
+<fieldset><legend>15. Bank Details / बैंक विवरण</legend>
+ <div class="row"><label for="ifsc">IFS Code</label><input type="text" id="ifsc" maxlength="11" required></div>
+ <div class="row"><label for="accountNo">Bank Account Number</label><input type="text" id="accountNo" maxlength="18" required></div>
+</fieldset>
+<fieldset><legend>Activity, employment, investment and turnover</legend>
+ <div class="row"><label for="majorActivity">16. Major Activity of Unit / इकाई की प्रमुख गतिविधि</label><select id="majorActivity" required><option value="">-- select --</option><option>Manufacturing</option><option>Services</option><option>Trading</option></select></div>
+ <div class="row"><label for="nicCode">17. National Industry Classification Code (NIC 2008)</label><input type="text" id="nicCode" required></div>
+ <div class="row"><label for="activity">Description of activity</label><input type="text" id="activity" required></div>
+ <div class="row"><label for="employees">18. Number of persons employed / नियोजित व्यक्तियों की संख्या</label><input type="text" id="employees" required></div>
+ <div class="row"><label for="investment">19. Investment in Plant and Machinery OR Equipment — written down value (₹)</label><input type="text" id="investment" required></div>
+ <div class="row"><label for="turnover">20. Turnover (₹) — excluding exports</label><input type="text" id="turnover" required></div>
+ <div class="row"><label for="gem">21. Interested in registering on the GeM portal?</label><select id="gem"><option value="">-- optional --</option><option>Yes</option><option>No</option></select></div>
+ <div class="row"><label for="dic">22. District Industries Centre (DIC)</label><input type="text" id="dic" required></div>
+</fieldset>
+<fieldset class="otpbox"><legend>Declaration, OTP &amp; final submission (applicant only)</legend>
+ <p style="font-size:13px">OTP sent to the mobile linked with Aadhaar. <b>Sandbox OTP: 123456</b></p>
+ <div class="row"><label for="otp">Enter OTP</label><input type="text" id="otp" name="otp" autocomplete="one-time-code" maxlength="6"></div>
+ <button type="submit" id="submitBtn" data-final="1">Submit and Get Final Registration</button>
+ <div class="err" id="err"></div>
+</fieldset>
+</form>
+<div id="ack"><b>Registration submitted (sandbox).</b> Acknowledgment number: <span id="ackNumber"></span></div>
+</main><script src="sandbox.js"></script></body></html>

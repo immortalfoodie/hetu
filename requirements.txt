@@ -1,0 +1,7 @@
+# Runtime dependencies (pinned to the versions the test suite passes with)
+fastapi==0.165.0
+starlette==1.10.0
+pydantic==2.14.4
+uvicorn[standard]==0.54.0
+playwright==1.65.2
+cryptography==50.0.2
