@@ -2350,14 +2350,12 @@
         msg.textContent = t("Reading on your phone… (the photo is not uploaded)", "आपके फ़ोन पर पढ़ रहे हैं… (फ़ोटो अपलोड नहीं होती)");
         try {
           if (kind === "qr") {
-            // 1) Secure QR (signed by UIDAI — best). Try every photo picked.
-            let txt = null;
-            for (const f of files) {
-              txt = await window.HetuOCR.readQR(f, function (i, n) { msg.textContent = t("Looking for the QR code… ", "QR कोड खोज रहे हैं… ") + Math.round(100 * i / n) + "%"; });
-              if (txt) break;
-            }
+            // 1) Secure QR (signed by UIDAI — best). Try every photo picked and verify each decoded QR against the backend.
             let qrNote = t("No QR code could be read in the photo.", "फ़ोटो में कोई QR कोड नहीं पढ़ा जा सका।");
-            if (txt) {
+            let qrReason = null;
+            for (const f of files) {
+              const txt = await window.HetuOCR.readQR(f, function (i, n) { msg.textContent = t("Looking for the QR code… ", "QR कोड खोज रहे हैं… ") + Math.round(100 * i / n) + "%"; });
+              if (!txt) continue;
               const r = await api("POST", "/api/vault/aadhaar-qr", { qr_text: txt });
               if (r.ok) {
                 r.data.forEach(function (d) { have[d.field] = d; });
@@ -2365,14 +2363,19 @@
                 rows.forEach(function (x) { x.render(); }); refreshStatus();
                 return;
               }
+              qrReason = r.reason;
               qrNote = S.lang === "en" ? r.note : (r.note_hi || r.note);   // keep the real reason visible
             }
-            // 2) No readable QR: read the printed card text on this phone; every value needs the user's confirmation.
+            // 2) No usable UIDAI QR: read the printed card text on this phone; every value needs the user's confirmation.
             if (!window.HetuOCR.parseAadhaar) {   // stale cached ocr.js after an update
               msg.textContent = t("Hetu was updated — please reload this page (Ctrl+Shift+R) and try again.", "हेतु अपडेट हुआ है — कृपया यह पेज रीलोड करें (Ctrl+Shift+R) और फिर कोशिश करें।");
               return;
             }
-            msg.textContent = t("QR not readable — reading the printed text on the card instead…", "QR नहीं पढ़ा गया — कार्ड पर छपा टेक्स्ट पढ़ रहे हैं…");
+            msg.textContent = qrReason === "digilocker_qr"
+              ? t("DigiLocker QR detected (encrypted) — checking for printed name/address on the image…", "DigiLocker QR मिला (एन्क्रिप्टेड) — इमेज पर छपा नाम/पता खोज रहे हैं…")
+              : qrReason === "signature_invalid"
+                ? t("QR read, but UIDAI signature did not match — checking printed text…", "QR पढ़ा गया, पर UIDAI हस्ताक्षर मेल नहीं खाया — छपा टेक्स्ट जाँच रहे हैं…")
+                : t("QR not readable — reading the printed text on the card instead…", "QR नहीं पढ़ा गया — कार्ड पर छपा टेक्स्ट पढ़ रहे हैं…");
             const got = { name: "", gender: "", address_line: "", pincode: "", last4: "" };
             let textChars = 0;
             for (const f of files) {
@@ -2384,16 +2387,21 @@
             }
             const keys = ["name", "gender", "address_line", "pincode"].filter(function (k) { return got[k] && need.indexOf(k) >= 0; });
             if (!keys.length) {
-              msg.textContent = "QR: " + qrNote + " " + (textChars < 20
-                ? t("Text: no readable text found. Take the photo in good light, flat, with the whole card filling the frame — or type the details.", "टेक्स्ट: कोई पढ़ने लायक टेक्स्ट नहीं मिला। अच्छी रोशनी में, कार्ड सीधा रखकर, पूरा कार्ड फ़्रेम में लेकर फ़ोटो लें — या जानकारी टाइप करें।")
-                : t("Text: some text was read, but not a name, gender or address. Please type the details.", "टेक्स्ट: कुछ टेक्स्ट पढ़ा गया, पर नाम, लिंग या पता नहीं मिला। कृपया जानकारी टाइप करें।"));
+              msg.textContent = qrReason === "digilocker_qr"
+                ? qrNote
+                : "QR: " + qrNote + " " + (textChars < 20
+                  ? t("Text: no readable text found. Take the photo in good light, flat, with the whole card filling the frame — or type the details.", "टेक्स्ट: कोई पढ़ने लायक टेक्स्ट नहीं मिला। अच्छी रोशनी में, कार्ड सीधा रखकर, पूरा कार्ड फ़्रेम में लेकर फ़ोटो लें — या जानकारी टाइप करें।")
+                  : t("Text: some text was read, but not a name, gender or address. Please type the details.", "टेक्स्ट: कुछ टेक्स्ट पढ़ा गया, पर नाम, लिंग या पता नहीं मिला। कृपया जानकारी टाइप करें।"));
               return;
             }
             for (const k of keys) await collect.saveField(k, got[k], "ocr_on_device", "Aadhaar card photo (printed text, read on phone)", null);
+            const aadhaarHint = need.indexOf("aadhaar") >= 0
+              ? " " + (got.last4 ? t("Aadhaar ending ", "आधार के आख़िरी अंक ") + got.last4 + t(": type the full number yourself — Hetu never reads it from a photo.", ": पूरा नंबर खुद टाइप करें — हेतु इसे फ़ोटो से कभी नहीं पढ़ता।")
+                : t("Type your Aadhaar number yourself.", "अपना आधार नंबर खुद टाइप करें।"))
+              : "";
             msg.textContent = t("Found ", "मिला: ") + keys.map(function (k) { return L(FIELD_META[k]); }).join(", ") +
-              t(" — please check each value below and confirm. ", " — नीचे हर मान जाँचें और पुष्टि करें। ") +
-              (got.last4 ? t("Aadhaar ending ", "आधार के आख़िरी अंक ") + got.last4 + t(": type the full number yourself — Hetu never reads it from a photo.", ": पूरा नंबर खुद टाइप करें — हेतु इसे फ़ोटो से कभी नहीं पढ़ता।")
-                : t("Type your Aadhaar number yourself.", "अपना आधार नंबर खुद टाइप करें।")) +
+              t(" — please check each value below and confirm.", " — नीचे हर मान जाँचें और पुष्टि करें।") +
+              aadhaarHint +
               (got.address_line ? "" : t(" Address is on the back of the card — add a photo of the back too.", " पता कार्ड के पीछे होता है — पीछे की फ़ोटो भी जोड़ें।")) +
               " (QR: " + qrNote + ")";
           } else {
@@ -2409,33 +2417,35 @@
         } catch (e) { msg.textContent = t("Could not read: ", "पढ़ नहीं पाए: ") + e.message; }
       };
       const label = { qr: t("Photo of Aadhaar card — front and back (fills name, address)", "आधार कार्ड की फ़ोटो — आगे और पीछे (नाम, पता भरेगा)"), pan: t("Photo of PAN card", "पैन कार्ड की फ़ोटो"), cheque: t("Photo of cheque / passbook", "चेक / पासबुक की फ़ोटो") }[kind];
-      return el("div", null, inp, el("button", { class: "secondary", onclick: function () { inp.click(); } }, icon("camera"), label), msg);
+      return el("div", { class: "doc-helper" }, inp, el("button", { class: "secondary", onclick: function () { inp.click(); } }, icon("camera"), label), msg);
     }
+
+    const groupCards = GROUPS.map(function (g) {
+      const gr = rows.filter(function (r) { return FIELD_META[r.key].group === g[0]; });
+      if (!gr.length) return null;
+      const needConfirm = g[0] === "auto" ? rows.filter(function (r) { const d = have[r.key]; return d && !d.user_confirmed && d.confidence < 0.85; }) : [];
+      const confirmAllBtn = needConfirm.length > 1 ? el("button", { class: "secondary confirm-all", style: "margin-bottom:10px", onclick: async function () {
+        const targets = rows.filter(function (r) { const d = have[r.key]; return d && !d.user_confirmed && d.confidence < 0.85; });
+        for (const r of targets) {
+          await api("POST", "/api/vault/confirm/" + r.key); have[r.key].user_confirmed = true; r.render();
+        }
+        confirmAllBtn.remove();
+        toast(t("All pre-filled details confirmed.", "सभी पहले से भरे विवरण की पुष्टि हो गई।"));
+      } }, icon("check-circle"), t("Confirm all pre-filled details", "सभी पहले से भरे विवरण की पुष्टि करें")) : null;
+      const helper = g[0] === "id" && (need.indexOf("name") >= 0) ? docHelper("qr")
+        : g[0] === "pan" ? docHelper("pan")
+          : g[0] === "bank" ? docHelper("cheque") : null;
+      return el("div", { class: "card fcard" + (gr.length === 1 ? " single" : "") },
+        el("h3", { class: "ib" }, icon(g[3]), t(g[1], g[2])),
+        confirmAllBtn, helper, gr.map(function (r) { return r.el; }));
+    }).filter(Boolean);
 
     mount(
       el("h1", null, L(f, "title_")),
       el("p", { class: "mut" }, t("Give each detail once. We check every value and show where it came from.", "हर जानकारी एक बार दें। हम हर मान जाँचते हैं और बताते हैं कि वह कहाँ से आया।")),
       derived && derived.derived.length ? el("div", { class: "banner", role: "status" }, icon("sparkle"), el("span", null,
         t("Hetu filled ", "हेतु ने ") + derived.derived.length + t(" fields from what it already knows — check the ones marked 'please confirm'. Each value saves by itself when you move on.", " फ़ील्ड पहले से मौजूद जानकारी से भरे — 'कृपया पुष्टि करें' वाले जाँचें। हर मान आगे बढ़ते ही अपने-आप सहेजा जाता है।"))) : null,
-      el("div", { class: "fgrid" }, GROUPS.map(function (g) {
-        const gr = rows.filter(function (r) { return FIELD_META[r.key].group === g[0]; });
-        if (!gr.length) return null;
-        const needConfirm = g[0] === "auto" ? rows.filter(function (r) { const d = have[r.key]; return d && !d.user_confirmed && d.confidence < 0.85; }) : [];
-        const confirmAllBtn = needConfirm.length > 1 ? el("button", { class: "secondary", style: "margin-bottom:10px", onclick: async function () {
-          const targets = rows.filter(function (r) { const d = have[r.key]; return d && !d.user_confirmed && d.confidence < 0.85; });
-          for (const r of targets) {
-            await api("POST", "/api/vault/confirm/" + r.key); have[r.key].user_confirmed = true; r.render();
-          }
-          confirmAllBtn.remove();
-          toast(t("All pre-filled details confirmed.", "सभी पहले से भरे विवरण की पुष्टि हो गई।"));
-        } }, icon("check-circle"), t("Confirm all pre-filled details", "सभी पहले से भरे विवरण की पुष्टि करें")) : null;
-        return el("div", { class: "card" }, el("h3", { class: "ib" }, icon(g[3]), t(g[1], g[2])),
-          confirmAllBtn,
-          g[0] === "id" && (need.indexOf("name") >= 0) ? docHelper("qr") : null,
-          g[0] === "pan" ? docHelper("pan") : null,
-          g[0] === "bank" ? docHelper("cheque") : null,
-          gr.map(function (r) { return r.el; }));
-      })),
+      el("div", { class: "fgrid" }, groupCards),
       profileCard(),
       status, fillBtn,
       el("button", { class: "secondary", type: "button", onclick: function () { openGuide(formId); } }, icon("clipboard-text"), t("Filing on the real portal? Copy-paste guide", "असली पोर्टल पर भर रहे हैं? कॉपी-पेस्ट गाइड")),

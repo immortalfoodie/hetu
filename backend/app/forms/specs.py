@@ -122,4 +122,4 @@ def form_url(form_id: str) -> str:
 
 
 def required_vault_fields(form_id: str) -> list[str]:
-    return [f["field"] for f in FORMS[form_id]["fields"] if f.get("field") and f.get("required")]
+    return list(dict.fromkeys(f["field"] for f in FORMS[form_id]["fields"] if f.get("field") and f.get("required")))

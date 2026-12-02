@@ -624,6 +624,14 @@ table.rep.guide td{font-size:14px}table.rep.guide td .law{display:block}table.re
 
 /* ---- Wide layouts: use the screen instead of one narrow column */
 main.wide.mid{max-width:960px}
+.fgrid{display:flex;flex-direction:column;gap:var(--s-200);margin:var(--s-200) 0}
+.fgrid .card{margin:0}
+@media (min-width:860px){
+  .fgrid>.card.fcard:not(.single){display:grid;grid-template-columns:1fr 1fr;column-gap:var(--s-300);align-items:start}
+  .fgrid>.card.fcard>h3,.fgrid>.card.fcard>.doc-helper,.fgrid>.card.fcard>.confirm-all{grid-column:1/-1}
+  .fgrid>.card.fcard>.confirm-all{justify-self:start}
+  .fgrid>.card.fcard>div{min-width:0}
+}
 @media (min-width:1000px){
   .dash{display:grid;grid-template-columns:minmax(320px,400px) 1fr;gap:var(--s-400);align-items:start}
   .dash-side{position:sticky;top:88px;max-height:calc(100vh - 104px);overflow:auto;border-radius:var(--r-lg);scrollbar-width:thin}
@@ -634,12 +642,6 @@ main.wide.mid{max-width:960px}
   .dash-main .tabs{position:sticky;top:64px;z-index:5;background:var(--bg,#f5ece1);margin-top:0}
   .pfgrid{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--s-300);align-items:start}
   .pfgrid .pfgo{grid-column:1/-1}
-  .fgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 var(--s-200);align-items:start}
-  .fgrid>.card:first-child{grid-column:1/-1}
-}
-@media (min-width:1000px){
-  .fgrid>.card:first-child{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--s-300);align-items:start}
-  .fgrid>.card:first-child>h3,.fgrid>.card:first-child>div:not([class]):only-of-type{grid-column:1/-1}
 }
 
 /* menu builder v2 */

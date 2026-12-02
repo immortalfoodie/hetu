@@ -3,8 +3,11 @@
 window.HetuOCR = (function () {
   // Self-hosted (no third-party requests: the user's IP and documents never touch a CDN).
   const TESS = "/vendor/tesseract/tesseract.min.js";
+  const ZXING = "/vendor/zxing/index.js";
+  const ZXING_WASM = "/vendor/zxing/zxing_reader.wasm";
   const JSQR = "/vendor/jsqr/jsQR.js";
   let worker = null;
+  let zxingReady = null;
   const loaded = {};
 
   function load(src) {
@@ -72,54 +75,166 @@ window.HetuOCR = (function () {
   }
 
   // Crop a region (fractions of the image), scale it so its longer side is `size` px (upscaling allowed up to 2.5x),
-  // convert to grey and stretch the contrast. Helps dense Secure QR codes that are only part of a full-card photo.
-  function regionData(img, r, size) {
+  // convert to grey and stretch the contrast (unless opts.stretch === false). Helps dense Secure QR codes in full-card photos.
+  function regionData(img, r, size, opts) {
+    opts = opts || {};
     const sx = Math.round(r[0] * img.naturalWidth), sy = Math.round(r[1] * img.naturalHeight);
-    const sw = Math.round(r[2] * img.naturalWidth), sh = Math.round(r[3] * img.naturalHeight);
+    const sw = Math.max(1, Math.round(r[2] * img.naturalWidth)), sh = Math.max(1, Math.round(r[3] * img.naturalHeight));
     const scale = Math.min(2.5, size / Math.max(sw, sh));
     const c = document.createElement("canvas");
     c.width = Math.max(1, Math.round(sw * scale)); c.height = Math.max(1, Math.round(sh * scale));
     const ctx = c.getContext("2d", { willReadFrequently: true });
-    ctx.imageSmoothingEnabled = scale < 1;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
     const d = ctx.getImageData(0, 0, c.width, c.height), px = d.data;
-    let lo = 255, hi = 0;
-    for (let i = 0; i < px.length; i += 16) { const y = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000; if (y < lo) lo = y; if (y > hi) hi = y; }
-    const span = Math.max(1, hi - lo);
-    for (let i = 0; i < px.length; i += 4) {
-      const y = Math.max(0, Math.min(255, ((px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000 - lo) * 255 / span));
-      px[i] = px[i + 1] = px[i + 2] = y;
+    if (opts.stretch !== false) {
+      let lo = 255, hi = 0;
+      for (let i = 0; i < px.length; i += 16) { const y = (px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000; if (y < lo) lo = y; if (y > hi) hi = y; }
+      const span = Math.max(1, hi - lo);
+      for (let i = 0; i < px.length; i += 4) {
+        const y = Math.max(0, Math.min(255, ((px[i] * 299 + px[i + 1] * 587 + px[i + 2] * 114) / 1000 - lo) * 255 / span));
+        px[i] = px[i + 1] = px[i + 2] = y;
+      }
+    }
+    if (opts.sharpen && c.width > 2 && c.height > 2) {
+      const w = c.width, h = c.height;
+      const src = new Uint8ClampedArray(w * h);
+      for (let i = 0, j = 0; i < px.length; i += 4, j++) src[j] = px[i];
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const idx = y * w + x;
+          const v = Math.max(0, Math.min(255, 5 * src[idx] - src[idx - 1] - src[idx + 1] - src[idx - w] - src[idx + w]));
+          const p = idx * 4;
+          px[p] = px[p + 1] = px[p + 2] = v;
+        }
+      }
     }
     return { canvas: c, data: d, wipe: function () { ctx.clearRect(0, 0, c.width, c.height); c.width = c.height = 0; } };
   }
 
+  function ensureZXing() {
+    if (zxingReady) return zxingReady;
+    zxingReady = load(ZXING).then(function () {
+      return window.ZXingWASM.prepareZXingModule({
+        overrides: {
+          locateFile: function (path) {
+            return path.endsWith(".wasm") ? ZXING_WASM : "/vendor/zxing/" + path;
+          }
+        },
+        fireImmediately: true
+      });
+    }).catch(function (err) {
+      zxingReady = null;
+      throw err;
+    });
+    return zxingReady;
+  }
+
+  function isAadhaarQR(text) {
+    if (!text) return false;
+    const t = String(text).trim();
+    const compact = t.replace(/\s+/g, "");
+    return /^\d{100,}$/.test(compact) || /^<(?:PrintLetterBarcodeData|\?xml)/i.test(t);
+  }
+
+  function isDigiLockerQR(text) {
+    if (!text) return false;
+    const t = String(text).trim();
+    return /^\[\s*"\d{3,6}"\s*,/.test(t) || /verify\.digilocker\.gov\.in/i.test(t);
+  }
+
   // Where the big QR usually sits on an Aadhaar photo (front: right side; e-Aadhaar/back: right or bottom), then everything else.
-  const QR_REGIONS = [[0, 0, 1, 1], [0.5, 0, 0.5, 1], [0.55, 0.1, 0.45, 0.8], [0.4, 0, 0.6, 0.65], [0.4, 0.35, 0.6, 0.65],
-    [0, 0, 0.6, 1], [0, 0, 0.6, 0.65], [0, 0.35, 0.6, 0.65], [0.2, 0.15, 0.6, 0.7]];
+  const QR_REGIONS = [[0, 0, 1, 1], [0.5, 0, 0.5, 1], [0, 0.5, 1, 0.5], [0.55, 0.1, 0.45, 0.8], [0.4, 0, 0.6, 0.65],
+    [0.4, 0.35, 0.6, 0.65], [0, 0, 0.6, 1], [0, 0, 0.6, 0.65], [0, 0.35, 0.6, 0.65], [0.2, 0.15, 0.6, 0.7]];
 
   async function readQR(file, onProgress) {
+    let fallback = null;
+    function pick(texts) {
+      for (const raw of (texts || [])) {
+        if (!raw) continue;
+        const t = String(raw).trim();
+        if (!t) continue;
+        if (isAadhaarQR(t)) return t;
+        if (!fallback) fallback = t;
+      }
+      return null;
+    }
+
+    let hasZXing = false;
+    try {
+      await ensureZXing();
+      hasZXing = !!(window.ZXingWASM && window.ZXingWASM.readBarcodes);
+    } catch (e) { hasZXing = false; }
+
+    const zxBase = { formats: ["QRCode"], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, tryDenoise: true, maxNumberOfSymbols: 10 };
+    const total = (hasZXing ? 3 + QR_REGIONS.length : 0) + (QR_REGIONS.length * (hasZXing ? 2 : 3));
+    let n = 0;
+    const step = function () { if (onProgress) onProgress(++n, Math.max(n, total)); };
+
+    if (hasZXing) {
+      step();
+      try {
+        const res = await window.ZXingWASM.readBarcodes(file, zxBase);
+        const hit = pick((res || []).map(function (r) { return r && r.isValid !== false ? r.text : ""; }));
+        if (hit) return hit;
+        if (fallback && isDigiLockerQR(fallback)) return fallback;
+      } catch (e) { /* fall through to browser-decoded image */ }
+    }
+
     const img = await fileToImage(file);
+
+    if (hasZXing) {
+      const passes = [
+        { r: [0, 0, 1, 1], size: 2800, opts: { stretch: false }, zx: Object.assign({ binarizer: "LocalAverage" }, zxBase) },
+        { r: [0, 0, 1, 1], size: 2400, opts: { stretch: true, sharpen: true }, zx: Object.assign({ binarizer: "GlobalHistogram" }, zxBase) }
+      ].concat(QR_REGIONS.map(function (r, idx) {
+        return { r: r, size: idx === 0 ? 2000 : 1600, opts: { stretch: true }, zx: Object.assign({ binarizer: "LocalAverage" }, zxBase) };
+      }));
+      for (const p of passes) {
+        step();
+        const im = regionData(img, p.r, p.size, p.opts);
+        try {
+          const res = await window.ZXingWASM.readBarcodes(im.data, p.zx);
+          const hit = pick((res || []).map(function (r) { return r && r.isValid !== false ? r.text : ""; }));
+          if (hit) return hit;
+        } catch (e) { /* continue */ }
+        finally { im.wipe(); }
+        await new Promise(function (res) { setTimeout(res, 0); });
+      }
+    }
+
     if ("BarcodeDetector" in window) {
       try {
         const det = new window.BarcodeDetector({ formats: ["qr_code"] });
         const codes = await det.detect(img);
-        if (codes.length) return codes[0].rawValue;
+        const hit = pick(codes.map(function (c) { return c.rawValue; }));
+        if (hit) return hit;
+        for (const r of [[0.5, 0, 0.5, 1], [0, 0.5, 1, 0.5], [0, 0, 0.6, 1]]) {
+          const im = regionData(img, r, 1600, { stretch: false });
+          try {
+            const sub = await det.detect(im.canvas);
+            const subHit = pick(sub.map(function (c) { return c.rawValue; }));
+            if (subHit) return subHit;
+          } finally { im.wipe(); }
+        }
       } catch (e) { /* fall through to jsQR */ }
     }
+
     await load(JSQR);
-    const sizes = [1600, 2400, 1100];
-    let n = 0;
+    const sizes = hasZXing ? [1600, 1100] : [1600, 2400, 1100];
     for (const size of sizes) {
       for (const r of QR_REGIONS) {
-        if (onProgress) onProgress(++n, sizes.length * QR_REGIONS.length);
-        const im = regionData(img, r, size);
+        step();
+        const im = regionData(img, r, size, { stretch: true });
         const code = window.jsQR(im.data.data, im.data.width, im.data.height, { inversionAttempts: "attemptBoth" });
         im.wipe();
-        if (code && code.data) return code.data;
+        const hit = pick([code && code.data]);
+        if (hit) return hit;
         await new Promise(function (res) { setTimeout(res, 0); });   // keep the page responsive
       }
     }
-    return null;
+    return fallback;
   }
 
   // Printed Aadhaar text (front: name, DOB, gender, number; back: address). The 12-digit number is NOT returned —

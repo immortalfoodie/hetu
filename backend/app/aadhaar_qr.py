@@ -15,16 +15,21 @@ Legacy (pre-2019) Aadhaar QR codes contain plain XML including the full UID; we 
 mark them unsigned and treat the UID as a full Aadhaar number (held only in the vault).
 """
 import gzip
+import json
 import re
 import xml.etree.ElementTree as ET
+import zlib
 from pathlib import Path
 
 from . import config
+from .validators import STATES
 
 FIELDS = ["email_mobile_flag", "reference_id", "name", "dob", "gender", "care_of", "district",
           "landmark", "house", "location", "pincode", "post_office", "state", "street",
           "sub_district", "vtc"]
 GENDER = {"M": "Male", "F": "Female", "T": "Transgender"}
+_STATES_BY_LOWER = {s.lower(): s for s in STATES}
+_STATE_ALIASES = {"nct of delhi": "Delhi", "new delhi": "Delhi", "delhi ncr": "Delhi", "orissa": "Odisha"}
 
 
 class QRDecodeError(ValueError):
@@ -59,17 +64,49 @@ def _verify_signature(signed: bytes, signature: bytes) -> str:
     return "invalid"
 
 
-def _decode_secure(text: str) -> dict:
-    n = int(text)
-    raw = n.to_bytes((n.bit_length() + 7) // 8, "big")
+def _decimal_to_bytes(text: str) -> bytes:
+    """Parse arbitrarily long base-10 integers without hitting Python's 4,300-digit int(str) limit."""
+    n = 0
+    for i in range(0, len(text), 1000):
+        chunk = text[i:i + 1000]
+        n = n * (10 ** len(chunk)) + int(chunk)
+    return n.to_bytes((n.bit_length() + 7) // 8 or 1, "big")
+
+
+def _decompress(raw: bytes) -> bytes:
     try:
-        data = gzip.decompress(raw)
-    except Exception as exc:
-        raise QRDecodeError("QR number did not decompress — not an Aadhaar Secure QR") from exc
+        return gzip.decompress(raw)
+    except Exception:
+        pass
+    for wbits in (16 + zlib.MAX_WBITS, zlib.MAX_WBITS):
+        try:
+            return zlib.decompressobj(wbits).decompress(raw)
+        except Exception:
+            continue
+    raise QRDecodeError("QR number did not decompress — not an Aadhaar Secure QR")
+
+
+def _clean_address(*parts: str | None) -> str:
+    joined = ", ".join(x.strip() for x in parts if x and x.strip())
+    cleaned = " ".join(re.sub(r"[<>{}]", " ", joined).split())
+    return cleaned[:200].rstrip(" ,")
+
+
+def _normalize_state(raw_state: str | None) -> str:
+    s = " ".join((raw_state or "").split())
+    if not s:
+        return ""
+    low = s.lower()
+    return _STATES_BY_LOWER.get(low) or _STATE_ALIASES.get(low) or s
+
+
+def _decode_secure(text: str) -> dict:
+    raw = _decimal_to_bytes(text)
+    data = _decompress(raw)
     if len(data) < 300:
         raise QRDecodeError("Payload too short")
     signed, signature = data[:-256], data[-256:]
-    parts = data.split(b"\xff")
+    parts = data.split(b"\xff", 20)
     version = parts[0].decode("ascii", "ignore") if re.fullmatch(rb"V\d{1,2}", parts[0]) else ""
     is_v2 = bool(version)            # V2 and later (V3, V4, V5…) all carry a version marker before the same field order
     if is_v2:
@@ -78,8 +115,8 @@ def _decode_secure(text: str) -> dict:
         raise QRDecodeError("Unexpected field count")
     vals = {k: parts[i].decode("iso-8859-1", errors="replace").strip() for i, k in enumerate(FIELDS)}
     sig_status = _verify_signature(signed, signature)
-    address = ", ".join(x for x in (vals["house"], vals["street"], vals["landmark"], vals["location"],
-                                    vals["vtc"], vals["sub_district"]) if x)
+    address = _clean_address(vals["house"], vals["street"], vals["landmark"], vals["location"],
+                             vals["vtc"], vals["sub_district"])
     return {
         "format": f"secure_qr_{version.lower()}" if version else "secure_qr",
         "signature": sig_status,
@@ -87,34 +124,53 @@ def _decode_secure(text: str) -> dict:
         "aadhaar_full": None,
         "name": vals["name"], "dob": vals["dob"].replace("-", "/"),
         "gender": GENDER.get(vals["gender"].upper()[:1], vals["gender"]),
-        "address_line": address, "district": vals["district"], "state": vals["state"],
+        "address_line": address, "district": vals["district"], "state": _normalize_state(vals["state"]),
         "pincode": vals["pincode"],
     }
 
 
 def _decode_legacy_xml(text: str) -> dict:
+    safe_xml = re.sub(r"&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)", "&amp;", text.strip())
     try:
-        root = ET.fromstring(text.strip())
+        root = ET.fromstring(safe_xml)
     except ET.ParseError as exc:
         raise QRDecodeError("Not valid Aadhaar XML") from exc
     a = root.attrib
     uid = re.sub(r"\D", "", a.get("uid", ""))
-    address = ", ".join(x for x in (a.get("house"), a.get("street"), a.get("lm"), a.get("loc"),
-                                    a.get("vtc"), a.get("subdist")) if x)
+    address = _clean_address(a.get("house"), a.get("street"), a.get("lm"), a.get("loc"),
+                             a.get("vtc"), a.get("subdist"))
     return {
         "format": "legacy_xml", "signature": "unsigned",
         "aadhaar_last4": uid[-4:] if uid else None, "aadhaar_full": uid or None,
         "name": a.get("name", ""), "dob": (a.get("dob") or a.get("yob") or "").replace("-", "/"),
         "gender": GENDER.get((a.get("gender") or "").upper()[:1], a.get("gender", "")),
-        "address_line": address, "district": a.get("dist", ""), "state": a.get("state", ""),
+        "address_line": address, "district": a.get("dist", ""), "state": _normalize_state(a.get("state", "")),
         "pincode": a.get("pc", ""),
     }
 
 
+def is_digilocker_qr(text: str) -> bool:
+    """Detect DigiLocker verification QRs (encrypted server-only payload or verify.digilocker.gov.in URL)."""
+    t = (text or "").strip()
+    if "verify.digilocker.gov.in" in t.lower():
+        return True
+    if t.startswith("["):
+        try:
+            arr = json.loads(t)
+        except Exception:
+            return False
+        if (isinstance(arr, list) and len(arr) >= 3
+                and all(isinstance(x, str) for x in arr)
+                and arr[0].isdigit() and len(arr[-1]) >= 100):
+            return True
+    return False
+
+
 def decode(text: str) -> dict:
     t = (text or "").strip()
-    if t.isdigit() and len(t) > 100:
-        return _decode_secure(t)
+    compact = re.sub(r"\s+", "", t)
+    if compact.isdigit() and len(compact) > 100:
+        return _decode_secure(compact)
     if t.startswith("<"):
         return _decode_legacy_xml(t)
     raise QRDecodeError("Unrecognized QR content — scan the large QR code on the Aadhaar card / e-Aadhaar")

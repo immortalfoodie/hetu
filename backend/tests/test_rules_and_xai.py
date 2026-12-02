@@ -171,3 +171,98 @@ def test_secure_qr_signature_verified_against_any_configured_certificate(tmp_pat
     (tmp_path / "current.pem").write_bytes(make_cert(signer).public_bytes(serialization.Encoding.PEM))
     r = aadhaar_qr.decode(qr)
     assert r["signature"] == "valid" and aadhaar_qr.confidence_for(r) == 1.0 and r["name"] == "Sita Devi"
+
+
+def _int_to_decimal(n: int) -> str:
+    parts = []
+    while n:
+        n, rem = divmod(n, 10**9)
+        parts.append(f"{rem:09d}")
+    return "".join(reversed(parts)).lstrip("0") or "0"
+
+
+def test_secure_qr_exceeding_4300_digits_decodes_and_verifies(tmp_path, monkeypatch):
+    import datetime
+    import hashlib
+    from cryptography import x509
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import padding, rsa
+    from cryptography.x509.oid import NameOID
+    from app import config
+
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "test-4300")])
+    now = datetime.datetime.now(datetime.timezone.utc)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(2).not_valid_before(now).not_valid_after(now + datetime.timedelta(days=1)).sign(key, hashes.SHA256()))
+    (tmp_path / "cert.pem").write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+    monkeypatch.setattr(config, "UIDAI_CERT_PATH", str(tmp_path))
+
+    long_street = "Long Street " + ("A" * 240) + " <script>"
+    fields = ["V2", "3", "12342025010112345678", "Sita Devi", "15-08-1990", "F", "W/O Ram", "Indore",
+              "Near Temple", "12", "Vijay Nagar", "452010", "Vijay Nagar", "MAHARASHTRA", long_street, "Indore", "Indore", "9876"]
+    photo = b"".join(hashlib.sha256(f"p-{i}".encode()).digest() for i in range(55))[:1750]
+    signed = b"\xff".join(f.encode("iso-8859-1") for f in fields) + b"\xff" + photo
+    payload = signed + key.sign(signed, padding.PKCS1v15(), hashes.SHA256())
+    qr = _int_to_decimal(int.from_bytes(gzip.compress(payload), "big"))
+    assert len(qr) > 4500
+
+    r = aadhaar_qr.decode(qr)
+    assert r["signature"] == "valid"
+    assert r["name"] == "Sita Devi"
+    assert r["state"] == "Maharashtra"
+    assert len(r["address_line"]) <= 200 and "<" not in r["address_line"]
+
+
+def test_secure_qr_state_aliases_and_legacy_xml_ampersand():
+    fields = ["3", "12342025010112345678", "Sita Devi", "15-08-1990", "F", "", "New Delhi", "",
+              "12", "Connaught Place", "110001", "Connaught Place", "NCT OF DELHI", "Block A", "New Delhi", "Delhi"]
+    payload = b"\xff".join(f.encode("iso-8859-1") for f in fields) + b"\xff" + b"\x00" * 64 + b"S" * 256
+    qr = _int_to_decimal(int.from_bytes(gzip.compress(payload), "big"))
+    assert aadhaar_qr.decode(qr)["state"] == "Delhi"
+
+    xml = '<?xml version="1.0"?><PrintLetterBarcodeData uid="234567890124" name="Sita & Ram" gender="F" yob="1990" loc="Sector 4 & 5" pc="751001" state="Orissa" dist="Khordha"/>'
+    rx = aadhaar_qr.decode(xml)
+    assert rx["name"] == "Sita & Ram" and rx["state"] == "Odisha"
+
+
+def test_copyright_required_fields_unique_and_qr_intake(server):
+    from app.forms.specs import required_vault_fields
+    from test_e2e import Client
+
+    req = required_vault_fields("copyright")
+    assert len(req) == len(set(req)) and req.count("name") == 1
+
+    c = Client()
+    c.call("POST", "/api/session")
+    assert c.call("POST", "/api/consent", {"purpose": "form_copyright"})[0] == 200
+
+    import hashlib
+    fields = ["V2", "3", "12342025010112345678", "Sita Devi", "15-08-1990", "F", "W/O Ram", "Indore",
+              "Near Temple", "12", "Vijay Nagar", "452010", "Vijay Nagar", "MAHARASHTRA", "Main Road", "Indore", "Indore", "9876"]
+    photo = b"".join(hashlib.sha256(f"c-{i}".encode()).digest() for i in range(55))[:1750]
+    payload = b"\xff".join(f.encode("iso-8859-1") for f in fields) + b"\xff" + photo + b"S" * 256
+    qr = _int_to_decimal(int.from_bytes(gzip.compress(payload), "big"))
+    assert len(qr) > 4500
+
+    st, res = c.call("POST", "/api/vault/aadhaar-qr", {"qr_text": qr})
+    assert st == 200 and res["ok"] is True
+    for k in ("name", "address_line", "district", "state", "pincode"):
+        assert k in res["stored"], res
+    assert "please type it" not in res["decision"]["explanation_en"]
+    c.call("POST", "/api/delete-all")
+
+
+def test_digilocker_qr_detected_with_clear_guidance(server):
+    from test_e2e import Client
+
+    dl_qr = '["5005","1","Y","' + ("A" * 460) + '"]'
+    assert aadhaar_qr.is_digilocker_qr(dl_qr) is True
+    assert aadhaar_qr.is_digilocker_qr("https://verify.digilocker.gov.in/verify/abc") is True
+
+    c = Client()
+    c.call("POST", "/api/session")
+    st, res = c.call("POST", "/api/vault/aadhaar-qr", {"qr_text": dl_qr})
+    assert st == 200 and res["ok"] is False and res["reason"] == "digilocker_qr"
+    assert "DigiLocker" in res["note"]
+    c.call("POST", "/api/delete-all")

@@ -1,9 +1,12 @@
 """Hetu API server. Serves the mobile web app (PWA), the sandbox portals, and the JSON API."""
 import asyncio
 import logging
+import mimetypes
 import time
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
+
+mimetypes.add_type("application/wasm", ".wasm")
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
@@ -749,6 +752,17 @@ async def confirm_field(field: str, request: Request):
 async def aadhaar_qr_intake(body: QRIn, request: Request):
     s = sess_of(request)
     t = (body.qr_text or "").strip()
+    if aadhaar_qr.is_digilocker_qr(t):
+        log.info("aadhaar_qr rejected: digilocker_qr (%d chars)", len(t))
+        return {
+            "ok": False,
+            "reason": "digilocker_qr",
+            "note": "This is a DigiLocker QR code — DigiLocker encrypts it so only the DigiLocker app can read it. "
+                    "Upload a photo of your physical Aadhaar card, e-Aadhaar (from myaadhaar.uidai.gov.in / mAadhaar), "
+                    "or the DigiLocker Aadhaar card screen showing your printed name and address.",
+            "note_hi": "यह DigiLocker का QR कोड है — DigiLocker इसे एन्क्रिप्ट रखता है ताकि केवल DigiLocker ऐप ही पढ़ सके। "
+                       "कृपया अपने असली आधार कार्ड, ई-आधार (myaadhaar.uidai.gov.in / mAadhaar), या नाम व पते वाले आधार कार्ड स्क्रीनशॉट की फ़ोटो अपलोड करें।",
+        }
     try:
         r = aadhaar_qr.decode(t)
     except aadhaar_qr.QRDecodeError as exc:
@@ -790,11 +804,14 @@ async def aadhaar_qr_intake(body: QRIn, request: Request):
         if ok:
             s.vault.put("aadhaar", norm, Provenance(src, "qr", conf, True, note, False, now_iso()))
             stored.append("aadhaar")
+    needs_aadhaar_input = s.consent.allows("aadhaar") and "aadhaar" not in stored
+    extra_en = " The full Aadhaar number is not inside the Secure QR — please type it; we check it against the last 4 digits." if needs_aadhaar_input else ""
+    extra_hi = " पूरा आधार नंबर Secure QR में नहीं होता — कृपया टाइप करें; हम आख़िरी 4 अंकों से मिलान करेंगे।" if needs_aadhaar_input else ""
     rec = DecisionRecord(agent="document_agent", decision=f"aadhaar qr decoded: signature {r['signature']}",
                          inputs_used=[f"format: {r['format']}", f"fields stored: {len(stored)}"],
                          rule_or_method="UIDAI Secure QR spec: decimal -> bytes -> gzip -> 0xFF-separated fields; RSA-SHA256 signature",
-                         explanation_en=f"Read {len(stored)} details from your Aadhaar QR ({src}). The full Aadhaar number is not inside the Secure QR — please type it; we check it against the last 4 digits.",
-                         explanation_hi=f"आपके आधार QR से {len(stored)} जानकारियाँ पढ़ीं। पूरा आधार नंबर Secure QR में नहीं होता — कृपया टाइप करें; हम आख़िरी 4 अंकों से मिलान करेंगे।",
+                         explanation_en=f"Read {len(stored)} details from your Aadhaar QR ({src}).{extra_en}",
+                         explanation_hi=f"आपके आधार QR से {len(stored)} जानकारियाँ पढ़ीं।{extra_hi}",
                          confidence=conf)
     return {"ok": True, "stored": stored, "signature": r["signature"], "source": src,
             "data": s.vault.public_view(), "decision": s.record(rec)}
@@ -815,7 +832,7 @@ def _spec(s, form_id):
 
 
 def _required(spec) -> list[str]:
-    return [f["field"] for f in spec["fields"] if f.get("field") and f.get("required")]
+    return list(dict.fromkeys(f["field"] for f in spec["fields"] if f.get("field") and f.get("required")))
 
 
 def _form_gate(s, form_id):
